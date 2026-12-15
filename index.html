@@ -1,0 +1,17 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>냥덱스 입장</title>
+<style>body{background:#101115;color:white;text-align:center;margin:25vh auto;font:17px system-ui}h1{color:#adf7dd}button{border:0;border-radius:10px;background:#adf7dd;padding:12px 24px}</style>
+<h1>NYANGDEX</h1><p>시장에 연결하고 있어요.</p><button hidden onclick="location.reload()">다시 시도</button>
+<script type="module">
+const bytes=s=>Uint8Array.from(s.match(/../g),x=>parseInt(x,16))
+try{
+ if(!/^#[a-f0-9]{64}$/.test(location.hash))throw Error()
+ const key=await crypto.subtle.importKey('raw',bytes(location.hash.slice(1)),'AES-GCM',false,['decrypt'])
+ const [iv,data]=await (await fetch('./route.json',{cache:'no-store'})).json()
+ const url=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv)},key,bytes(data)))
+ if(!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/i\/[a-f0-9]{48}$/.test(url))throw Error()
+ location.replace(url+'#entry')
+}catch{
+ document.querySelector('p').textContent='초대 QR을 다시 스캔해 주세요.'
+ document.querySelector('button').hidden=false
+}
+</script></html>
