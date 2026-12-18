@@ -9,10 +9,10 @@ try{
  let connected=false
  for(let attempt=0;attempt<3;attempt++){
  try{
- const [iv,data]=await (await fetch('./route.json?v='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(7000)})).json()
+ const [iv,data]=await (await fetch('./route.json?v='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(15000)})).json()
  const url=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv)},key,bytes(data)))
  if(!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/i\/[a-f0-9]{48}$/.test(url))throw Error()
- const health=await fetch(new URL('/ready',url),{credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(6000)})
+ const health=await fetch(new URL('/ready',url),{credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(22000)})
  if(health.status!==204)throw Error()
  location.replace(url+'#entry')
  connected=true
