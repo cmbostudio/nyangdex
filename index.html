@@ -2,6 +2,8 @@
 <style>body{background:#101115;color:white;text-align:center;margin:25vh auto;font:17px system-ui}h1{color:#adf7dd}button{border:0;border-radius:10px;background:#adf7dd;padding:12px 24px}</style>
 <h1>NYANGDEX</h1><p>시장에 연결하고 있어요.</p><button hidden onclick="location.reload()">다시 시도</button>
 <script type="module">
+const portal=location.search==='?portal'
+if(portal){document.title='실배돈경영 입장';document.querySelector('h1').textContent='실배돈경영';document.querySelector('p').textContent='실배돈경영에 연결하고 있어요.'}
 const timeout=ms=>{
  const controller=new AbortController()
  setTimeout(()=>controller.abort(),ms)
@@ -19,7 +21,7 @@ try{
  if(!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/i\/[a-f0-9]{48}$/.test(url))throw Error()
  const health=await fetch(new URL('/ready',url),{credentials:'omit',redirect:'error',cache:'no-store',signal:timeout(22000)})
  if(health.status!==204)throw Error()
- location.replace(url+'#entry')
+ location.replace(url+(portal?'?portal':'#entry'))
  connected=true
  break
  }catch{
@@ -28,7 +30,7 @@ try{
  }
  }
  if(!connected){
- document.querySelector('p').textContent='친구 공유에 연결할 수 없어요. 운영 PC에서 실행 메뉴의 ‘01 친구와 시작 (고정 QR)’을 실행하고 준비 완료 후 다시 시도해 주세요.'
+ document.querySelector('p').textContent='친구 공유에 연결할 수 없어요. 운영 PC에서 실행 메뉴의 ‘친구와 시작 (고정 QR)’을 실행하고 준비 완료 후 다시 시도해 주세요.'
  document.querySelector('button').hidden=false
  }
 }catch{
