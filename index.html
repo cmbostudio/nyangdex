@@ -1,40 +1,36 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>냥덱스 입장</title>
-<style>body{background:#101115;color:white;text-align:center;margin:25vh auto;font:17px system-ui}h1{color:#adf7dd}button{border:0;border-radius:10px;background:#adf7dd;padding:12px 24px}</style>
-<h1>NYANGDEX</h1><p>시장에 연결하고 있어요.</p><button hidden onclick="location.reload()">다시 시도</button>
-<script type="module">
-const portal=location.search==='?portal'
-if(portal){document.title='실배돈경영 입장';document.querySelector('h1').textContent='실배돈경영';document.querySelector('p').textContent='실배돈경영에 연결하고 있어요.'}
-const timeout=ms=>{
- const controller=new AbortController()
- setTimeout(()=>controller.abort(),ms)
- return controller.signal
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#101317">
+<title>실배돈경영</title><meta name="description" content="경제 퀴즈, 모의 주식, 간식 교환과 축제 활동에 참여하세요.">
+<style>body{margin:0;display:grid;place-items:center;min-height:90vh;color:#f3f6fa;background:#101317;font:16px/1.65 system-ui;text-align:center;word-break:keep-all}main{max-width:380px;padding:28px}h1{margin:12px 0;letter-spacing:-.06em}p{color:#b1bece}a,button{display:inline-block;margin:6px;padding:13px 20px;border:0;border-radius:12px;background:#80efd0;color:#101317;font:inherit;font-weight:700;text-decoration:none}button{background:#26323b;color:#fff;cursor:pointer}[hidden]{display:none}small{display:block;color:#7fcab8;margin-top:18px}</style></head>
+<body><main><svg width="56" height="56" viewBox="0 0 40 40"><path fill="#80efd0" d="M3 5Q3 2 6 4L15 10Q20 9 25 10L34 4Q37 2 37 5V24Q37 37 20 37T3 24Z"/><path d="M9 26L16 19L21 24L31 14M24 14H31V21" stroke="#101317" stroke-width="3" fill="none"/></svg>
+<h1>실배돈경영</h1><p role="status">서버에 연결하고 있어요.</p><a hidden>직접 열기 ↗</a><button hidden>다시 연결</button>
+<small>cmbostudio.github.io/nyangdex/</small><noscript>브라우저에서 자바스크립트를 켜 주세요.</noscript></main>
+<script>
+const message=document.querySelector('p'),link=document.querySelector('a'),retry=document.querySelector('button')
+let busy=false,timer,tries=0
+retry.onclick=connect
+window.addEventListener('online',connect)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)connect()})
+async function get(url){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),9000)
+ try{return await fetch(url,{credentials:'omit',cache:'no-store',redirect:'error',signal:ctrl.signal})}finally{clearTimeout(timer)}
 }
-const bytes=s=>Uint8Array.from(s.match(/../g),x=>parseInt(x,16))
-try{
- if(!/^#[a-f0-9]{64}$/.test(location.hash))throw Error()
- const key=await crypto.subtle.importKey('raw',bytes(location.hash.slice(1)),'AES-GCM',false,['decrypt'])
- let connected=false
- for(let attempt=0;attempt<5;attempt++){
+async function connect(){
+ if(busy)return
+ busy=true
+ clearTimeout(timer)
  try{
- const [iv,data]=await (await fetch('./route.json?v='+Date.now(),{cache:'no-store',signal:timeout(15000)})).json()
- const url=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv)},key,bytes(data)))
- if(!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/i\/[a-f0-9]{48}$/.test(url))throw Error()
- const health=await fetch(new URL('/ready',url),{credentials:'omit',redirect:'error',cache:'no-store',signal:timeout(22000)})
- if(health.status!==204)throw Error()
- location.replace(url+(portal?'?portal':'#entry'))
- connected=true
- break
+ const {origin}=await (await get('./route.json?v='+Date.now())).json()
+ if(typeof origin!=='string'||!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(origin))throw Error()
+ link.href=origin+'/portal'
+ if((await get(origin+'/ready')).status!==204)throw Error()
+ location.replace(link.href)
  }catch{
- document.querySelector('p').textContent='친구 공유 연결을 확인하고 있어요. '+(attempt+1)+'/5'
- if(attempt<4)await new Promise(resolve=>setTimeout(resolve,Math.min(12000,2500*(attempt+1))))
- }
- }
- if(!connected){
- document.querySelector('p').textContent='친구 공유에 연결할 수 없어요. 운영 PC에서 실행 메뉴의 ‘친구와 시작 (고정 QR)’을 실행하고 준비 완료 후 다시 시도해 주세요.'
- document.querySelector('button').hidden=false
- }
-}catch{
- document.querySelector('p').textContent='전체 초대 링크를 복사하거나 QR을 다시 스캔해 주세요. 앱 내 브라우저에서 안 되면 기본 브라우저로 열어 주세요.'
- document.querySelector('button').hidden=false
+ message.textContent=navigator.onLine?'서버 연결을 기다리고 있어요. 잠시 후 자동으로 다시 시도합니다.':'인터넷 연결을 확인하세요. 연결되면 자동으로 다시 시도합니다.'
+ retry.hidden=false;link.hidden=!link.href
+ timer=setTimeout(connect,Math.min(15000,3000*(++tries)))
+ }finally{busy=false}
 }
-</script></html>
+connect()
+</script></body></html>
