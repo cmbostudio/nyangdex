@@ -4,7 +4,7 @@
 <title>실배돈경영</title><meta name="description" content="경제 퀴즈, 모의 주식, 간식 교환과 축제 활동에 참여하세요.">
 <style>body{margin:0;display:grid;place-items:center;min-height:90vh;color:#f3f6fa;background:#101317;font:16px/1.65 system-ui;text-align:center;word-break:keep-all}main{max-width:380px;padding:28px}h1{margin:12px 0;letter-spacing:-.06em}p{color:#b1bece}a,button{display:inline-block;margin:6px;padding:13px 20px;border:0;border-radius:12px;background:#80efd0;color:#101317;font:inherit;font-weight:700;text-decoration:none}button{background:#26323b;color:#fff;cursor:pointer}[hidden]{display:none}small{display:block;color:#7fcab8;margin-top:18px}</style></head>
 <body><main><svg width="56" height="56" viewBox="0 0 40 40"><path fill="#80efd0" d="M3 5Q3 2 6 4L15 10Q20 9 25 10L34 4Q37 2 37 5V24Q37 37 20 37T3 24Z"/><path d="M9 26L16 19L21 24L31 14M24 14H31V21" stroke="#101317" stroke-width="3" fill="none"/></svg>
-<h1>실배돈경영</h1><p role="status">서버에 연결하고 있어요.</p><a hidden>직접 열기 ↗</a><button hidden>다시 연결</button>
+<h1>실배돈경영</h1><p role="status">서버에 연결하고 있어요.</p><a hidden>실배돈경영 바로 열기 ↗</a><button hidden>다시 연결</button>
 <small>cmbostudio.github.io/nyangdex/</small><noscript>브라우저에서 자바스크립트를 켜 주세요.</noscript></main>
 <script>
 const message=document.querySelector('p'),link=document.querySelector('a'),retry=document.querySelector('button')
@@ -12,22 +12,31 @@ let busy=false,timer,tries=0
 retry.onclick=connect
 window.addEventListener('online',connect)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)connect()})
-async function get(url){
- const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),9000)
- try{return await fetch(url,{credentials:'omit',cache:'no-store',redirect:'error',signal:ctrl.signal})}finally{clearTimeout(timer)}
+async function get(url,mode='cors'){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),6000)
+ try{return await fetch(url,{mode,credentials:'omit',cache:'no-store',redirect:'error',signal:ctrl.signal})}finally{clearTimeout(timer)}
 }
 async function connect(){
  if(busy)return
  busy=true
  clearTimeout(timer)
  try{
- const {origin}=await (await get('./route.json?v='+Date.now())).json()
+ const {origin}=await (await get('/nyangdex/route.json?v='+Date.now())).json()
  if(typeof origin!=='string'||!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(origin))throw Error()
  link.href=origin+'/portal'
- if((await get(origin+'/ready')).status!==204)throw Error()
+ link.hidden=false
+ message.textContent='자동으로 이동하지 않으면 아래 버튼을 눌러 주세요.'
+ let response
+ try{response=await get(origin+'/ready')}
+ catch{
+   // A top-level navigation may work even when the cross-site response is unreadable.
+   if(!navigator.onLine)throw Error()
+   response=await get(origin+'/ready','no-cors')
+ }
+ if(response.type!=='opaque'&&response.status!==204)throw Error()
  location.replace(link.href)
  }catch{
- message.textContent=navigator.onLine?'서버 연결을 기다리고 있어요. 잠시 후 자동으로 다시 시도합니다.':'인터넷 연결을 확인하세요. 연결되면 자동으로 다시 시도합니다.'
+ message.textContent=navigator.onLine?'연결이 지연되고 있어요. 잠시 후 자동으로 다시 시도합니다.':'인터넷 연결을 확인하세요. 연결되면 자동으로 다시 시도합니다.'
  retry.hidden=false;link.hidden=!link.href
  timer=setTimeout(connect,Math.min(15000,3000*(++tries)))
  }finally{busy=false}
